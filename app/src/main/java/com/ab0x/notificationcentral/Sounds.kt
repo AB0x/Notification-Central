@@ -13,6 +13,7 @@ import android.os.VibratorManager
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.webkit.MimeTypeMap
 import java.util.concurrent.ConcurrentHashMap
 
 data class Tone(val title: String, val uri: String)
@@ -68,7 +69,9 @@ object Sounds {
         val v = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, name)
             put(MediaStore.Audio.Media.TITLE, title)
-            put(MediaStore.Audio.Media.MIME_TYPE, r.getType(src) ?: "audio/mpeg")
+            put(MediaStore.Audio.Media.MIME_TYPE, r.getType(src)
+                ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.').lowercase())
+                ?: "audio/mpeg")
             put(MediaStore.Audio.Media.RELATIVE_PATH, "Notifications/Notification Central")
             put(MediaStore.Audio.Media.IS_NOTIFICATION, 1)
             put(MediaStore.Audio.Media.IS_PENDING, 1)

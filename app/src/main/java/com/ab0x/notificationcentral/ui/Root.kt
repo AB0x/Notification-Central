@@ -54,7 +54,7 @@ sealed interface Route {
     data object Setup : Route
     data class App(val pkg: String) : Route
     data class Edit(val target: Target) : Route
-    data class PickSound(val current: String?, val title: String, val onPick: (String?) -> Unit) : Route
+    data class PickSound(val current: String?, val title: String, val phone: Boolean = false, val onPick: (String?) -> Unit) : Route
     data class PickVibe(val current: List<Long>?, val on: Boolean, val onPick: (List<Long>?, Boolean) -> Unit) : Route
 }
 

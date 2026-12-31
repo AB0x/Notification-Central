@@ -103,7 +103,7 @@ fun SoundScreen(r: Route.PickSound, nav: Nav) {
                             Text("Add my own audio file")
                         }
                     }
-                    item { Choice("Phone default", sel == Sounds.PHONE_DEFAULT) { pick(Sounds.PHONE_DEFAULT) } }
+                    if (!r.phone) item { Choice("Phone default", sel == Sounds.PHONE_DEFAULT) { pick(Sounds.PHONE_DEFAULT) } }
                     item { Choice("No sound", sel == null) { pick(null) } }
                 }
                 lists.forEach { (h, all) ->

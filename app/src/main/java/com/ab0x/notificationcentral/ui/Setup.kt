@@ -119,8 +119,8 @@ fun PhoneTab(nav: Nav) {
                 if (!canWrite) {
                     c.toast("Allow \"Modify system settings\" first, then come back")
                     c.open(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${c.packageName}")))
-                } else nav.go(Route.PickSound(now, name.lowercase()) { s ->
-                    if (s != Sounds.PHONE_DEFAULT) runCatching {
+                } else nav.go(Route.PickSound(now, name.lowercase(), phone = true) { s ->
+                    runCatching {
                         RingtoneManager.setActualDefaultRingtoneUri(c, type, s?.let(Uri::parse))
                     }.onFailure { c.toast("Android refused: ${it.message}") }
                 })
