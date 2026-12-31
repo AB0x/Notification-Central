@@ -9,4 +9,8 @@ adb shell am instrument -w com.ab0x.notificationcentral.test/androidx.test.runne
 adb logcat -d -v time > full.txt
 grep -E "NCTEST|AndroidRuntime|FATAL|CompanionDevice|CDM_|AssociationRequest|NotificationService.*W/|notificationcentral" full.txt | tail -400 > logcat.log
 adb pull /sdcard/Download/shots shots || true
-grep -q "^OK (" test.log
+ok=1
+grep -q "^OK (" test.log || ok=0
+python3 .github/smoke.py 2>&1 | tee release.log
+grep -q "RELEASE OK" release.log || ok=0
+[ $ok = 1 ]

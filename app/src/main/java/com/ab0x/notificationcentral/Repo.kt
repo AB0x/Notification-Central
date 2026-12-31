@@ -26,6 +26,8 @@ import java.util.concurrent.Executors
 /** Thrown when only Android's own settings page can make the change. */
 class NeedsSystemPage(message: String) : Exception(message)
 
+data class Failure(val why: String, val pkg: String, val channelId: String?, val convId: String?)
+
 /** Everything the app knows. All work runs on one thread, so there is nothing to lock. */
 object Repo {
     private val worker = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
@@ -41,6 +43,7 @@ object Repo {
     val events = MutableStateFlow<List<Event>>(emptyList())
     val rules = MutableStateFlow<Map<String, Rule>>(emptyMap())
     val silentApps = MutableStateFlow(0)
+    val failure = MutableStateFlow<Failure?>(null)
 
     private val me = Process.myUserHandle()
 
@@ -257,6 +260,21 @@ object Repo {
                 app.wholeAppChannels().forEach { change(Target.Channel(t.pkg, it.id), edit) }
             } else change(t, edit)
         }
+    }
+
+    /** Saves in the background. Runs to the end even if the screen that asked for it has closed. */
+    fun save(t: Target, edit: (Alert) -> Alert) {
+        scope.launch { set(t, edit).onFailure { report(t, it) } }
+    }
+
+    fun putBack(t: Target) {
+        scope.launch { undo(t).onFailure { report(t, it) } }
+    }
+
+    private fun report(t: Target, e: Throwable) {
+        val ch = current(t)
+        val why = if (e is SecurityException) "Android refused this change." else e.message ?: "Could not save"
+        failure.value = Failure(why, t.pkg, ch?.parentChannelId ?: ch?.id, (t as? Target.Chat)?.convId)
     }
 
     /** Categories that ring now. Silent ones and incoming calls are left as they are. */

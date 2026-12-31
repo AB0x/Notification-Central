@@ -34,10 +34,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -54,7 +50,6 @@ import com.ab0x.notificationcentral.Sounds
 import com.ab0x.notificationcentral.Target
 import com.ab0x.notificationcentral.Vibes
 import com.ab0x.notificationcentral.alert
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,11 +99,7 @@ fun AppScreen(pkg: String, nav: Nav) {
     val rules by Repo.rules.collectAsStateWithLifecycle()
     val people by Repo.people.collectAsStateWithLifecycle()
     val app = apps[pkg]
-    val scope = rememberCoroutineScope()
-    var failed by remember { mutableStateOf<String?>(null) }
-    fun save(edit: (Alert) -> Alert) {
-        scope.launch { Repo.set(Target.WholeApp(pkg), edit).onFailure { failed = it.message ?: "Could not save" } }
-    }
+    fun save(edit: (Alert) -> Alert) = Repo.save(Target.WholeApp(pkg), edit)
     Page(app?.label ?: pkg, nav::back) { pad ->
         if (app == null) {
             Column(Modifier.padding(pad)) { Empty("Nothing to show", "This app has no notifications right now.") }
@@ -167,17 +158,19 @@ fun AppScreen(pkg: String, nav: Nav) {
                 }
         }
     }
-    failed?.let { Failed(it, pkg, null, null) { failed = null } }
 }
 
+/** Shown over any screen when a change did not go through. */
 @Composable
-private fun Failed(why: String, pkg: String, channel: String?, conv: String?, close: () -> Unit) {
+fun FailureDialog() {
     val c = LocalContext.current
+    val f = Repo.failure.collectAsStateWithLifecycle().value ?: return
+    val close = { Repo.failure.value = null }
     AlertDialog(
         onDismissRequest = close,
         title = { Text("Not changed") },
-        text = { Text("$why\n\nYou can still set it on Android's own page for this source.") },
-        confirmButton = { TextButton({ close(); c.open(Access.systemPage(pkg, channel, conv)) }) { Text("Open Android's page") } },
+        text = { Text("${f.why}\n\nYou can still set it on Android's own page for this source.") },
+        confirmButton = { TextButton({ close(); c.open(Access.systemPage(f.pkg, f.channelId, f.convId)) }) { Text("Open Android's page") } },
         dismissButton = { TextButton(close) { Text("Close") } },
     )
 }
@@ -190,8 +183,6 @@ fun EditScreen(t: Target, nav: Nav) {
     val apps by Repo.apps.collectAsStateWithLifecycle()
     val rules by Repo.rules.collectAsStateWithLifecycle()
     val people by Repo.people.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    var failed by remember { mutableStateOf<String?>(null) }
 
     val app = apps[t.pkg]
     val ch = Repo.current(t, apps)
@@ -200,9 +191,7 @@ fun EditScreen(t: Target, nav: Nav) {
     val conv = (t as? Target.Chat)?.convId
     val baseId = ch?.parentChannelId ?: ch?.id
 
-    fun save(edit: (Alert) -> Alert) {
-        scope.launch { Repo.set(t, edit).onFailure { failed = it.message ?: "Could not save" } }
-    }
+    fun save(edit: (Alert) -> Alert) = Repo.save(t, edit)
 
     Page(person?.name ?: ch?.name?.toString() ?: "Notification", nav::back) { pad ->
         if (app == null || ch == null) {
@@ -276,9 +265,7 @@ fun EditScreen(t: Target, nav: Nav) {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
             Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
-                if (rule != null) OutlinedButton({
-                    scope.launch { Repo.undo(t).onFailure { failed = it.message ?: "Could not undo" } }
-                }) { Text("Put back original") }
+                if (rule != null) OutlinedButton({ Repo.putBack(t) }) { Text("Put back original") }
                 TextButton({ c.open(Access.systemPage(t.pkg, baseId, conv)) }) { Text("Android's page") }
             }
             SelectionContainer {
@@ -293,6 +280,5 @@ fun EditScreen(t: Target, nav: Nav) {
             }
         }
     }
-    failed?.let { Failed(it, t.pkg, baseId, conv) { failed = null } }
 }
 

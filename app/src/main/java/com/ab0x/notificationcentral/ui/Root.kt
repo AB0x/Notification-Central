@@ -92,6 +92,7 @@ fun Root() {
             is Route.PickVibe -> VibeScreen(top, nav)
         }
     }
+    FailureDialog()
     LaunchedEffect(nav.stack.size) { com.ab0x.notificationcentral.Sounds.stop() }
 }
 
