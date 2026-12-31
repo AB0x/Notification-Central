@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Notification Central</string>
+    <color name="icon_bg">#0F5C5A</color>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_bg</item>
+    </style>
+    <color name="window_bg">#F6F8F7</color>
+</resources>
