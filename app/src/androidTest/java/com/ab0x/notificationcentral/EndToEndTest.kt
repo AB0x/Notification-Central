@@ -81,7 +81,12 @@ class EndToEndTest {
         d.pressHome(); Thread.sleep(800)
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
         assertFalse(Access.hasLink(c))
-        tap("Switch on full control")
+        tap("Choose a device")
+        // Android's own device list; on the test phone that is its virtual Wi-Fi router
+        val list = d.wait(Until.findObject(By.res("com.android.companiondevicemanager:id/device_list")), 20_000)
+        until("a device is found", 40_000) { (list?.childCount ?: 0) > 0 }
+        shot("1b-android-list")
+        list!!.children[0].click()
         until("link is made") { Access.hasLink(c) }
         until("all apps are listed") { Repo.apps.value.containsKey(demo) && !Repo.loading.value }
         assertTrue("system apps are listed too", Repo.apps.value.size > 3)

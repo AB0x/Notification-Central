@@ -7,6 +7,7 @@ import android.companion.CompanionDeviceManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentSender
 import android.net.Uri
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
@@ -16,8 +17,8 @@ import android.service.notification.NotificationListenerService
  *
  * 1. Notification access: see what arrives and where it comes from.
  * 2. The companion link: Android only lets a notification listener read and edit other apps'
- *    channels when it has a companion association. A self-managed association is a public API
- *    and needs no real device.
+ *    channels once the user has linked it to a device in Android's own dialog. Any device that is
+ *    nearby will do, including a Wi-Fi router; the app never connects to it.
  */
 object Access {
     fun component(c: Context) = ComponentName(c, NcListener::class.java)
@@ -29,23 +30,23 @@ object Access {
 
     fun hasLink(c: Context): Boolean = runCatching { cdm(c).myAssociations.isNotEmpty() }.getOrDefault(false)
 
-    fun link(c: Context, done: (String?) -> Unit) {
-        if (hasLink(c)) return done(null)
+    fun link(activity: Context, done: (String?) -> Unit) {
+        if (hasLink(activity)) return done(null)
         try {
-            val request = AssociationRequest.Builder()
-                .setSelfManaged(true)
-                .setDisplayName(c.getString(R.string.app_name))
-                .build()
-            cdm(c).associate(request, c.mainExecutor, object : CompanionDeviceManager.Callback() {
-                override fun onAssociationPending(intentSender: android.content.IntentSender) {
-                    // Android only asks here on versions that want a confirmation screen.
-                    runCatching { c.startIntentSender(intentSender, null, 0, 0, 0) }
-                        .onFailure { done(it.message ?: "Android could not show its confirmation screen") }
-                }
+            // No filter: Android lists every Bluetooth and Wi-Fi device it can find.
+            cdm(activity).associate(
+                AssociationRequest.Builder().build(), activity.mainExecutor,
+                object : CompanionDeviceManager.Callback() {
+                    override fun onAssociationPending(intentSender: IntentSender) {
+                        runCatching { activity.startIntentSender(intentSender, null, 0, 0, 0) }
+                            .onFailure { done("Android could not open its device list.") }
+                    }
 
-                override fun onAssociationCreated(associationInfo: AssociationInfo) = done(null)
-                override fun onFailure(error: CharSequence?) = done(error?.toString() ?: "Android refused the link")
-            })
+                    override fun onAssociationCreated(associationInfo: AssociationInfo) = done(null)
+                    override fun onFailure(error: CharSequence?) =
+                        done("No device was chosen. Turn on Bluetooth and Wi-Fi, then try again.")
+                },
+            )
         } catch (e: Exception) {
             done(e.message ?: e.javaClass.simpleName)
         }

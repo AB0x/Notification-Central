@@ -84,13 +84,13 @@ fun SetupScreen(onDone: () -> Unit, onSkip: (() -> Unit)?, onBack: (() -> Unit)?
             }
             Step(
                 link, "2. Full control",
-                "Lets this app list and change the notification settings of every other app. Android gives this only to companion apps, so this registers Notification Central as one. No watch or other device is needed.",
+                "Lets this app list and change the notification settings of every other app. Android allows that only after you link the app to a nearby device in its own list. Pick anything: your earbuds, watch, TV or Wi-Fi router. The app never connects to it.",
             ) {
                 Button({
                     error = null
-                    Access.link(c) { e -> if (e == null) { Repo.linkMade(); check() } else error = e }
-                }, enabled = access) { Text("Switch on full control") }
-                error?.let { Text("Android said: $it", color = MaterialTheme.colorScheme.error) }
+                    Access.link(c) { e -> if (e == null) { Repo.refresh(); check() } else error = e }
+                }, enabled = access) { Text("Choose a device") }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
             if (onSkip != null) TextButton(onSkip) { Text("Look around first") }
         }

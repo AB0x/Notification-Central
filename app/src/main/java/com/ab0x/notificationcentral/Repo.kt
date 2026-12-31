@@ -43,7 +43,6 @@ object Repo {
     val silentApps = MutableStateFlow(0)
 
     private val me = Process.myUserHandle()
-    private val prefs get() = ctx.getSharedPreferences("nc", Context.MODE_PRIVATE)
 
     fun init(c: Context) {
         ctx = c.applicationContext
@@ -58,10 +57,6 @@ object Repo {
     fun onConnected() {
         connected.value = true
         scope.launch {
-            // Android drops unused links after some months; put it back if the user turned it on.
-            if (!Access.hasLink(ctx) && prefs.getBoolean("link", false)) {
-                Access.link(ctx) { refresh() }
-            }
             val l = NcListener.live ?: return@launch
             runCatching {
                 val map = l.currentRanking
@@ -72,11 +67,6 @@ object Repo {
             }
             loadAll()
         }
-    }
-
-    fun linkMade() {
-        prefs.edit().putBoolean("link", true).apply()
-        refresh()
     }
 
     fun refresh() {

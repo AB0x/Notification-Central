@@ -4,8 +4,6 @@
 
     <!-- Lets the app list every installed app, not only the ones with a launcher icon. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
-    <!-- The "full control" link. No real device is involved. -->
-    <uses-permission android:name="android.permission.REQUEST_COMPANION_SELF_MANAGED" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Only for changing the phone's own ringtone / default sound / alarm. -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
