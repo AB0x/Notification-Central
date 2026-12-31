@@ -36,7 +36,7 @@ data class Alert(
 enum class Level(val label: String, val hint: String, val importance: Int) {
     OFF("Off", "Never shown", NotificationManager.IMPORTANCE_NONE),
     SILENT("Silent", "Shown, but no sound or vibration", NotificationManager.IMPORTANCE_LOW),
-    SOUND("Sound", "Rings, without covering the screen", NotificationManager.IMPORTANCE_DEFAULT),
+    SOUND("Ring", "Rings, without covering the screen", NotificationManager.IMPORTANCE_DEFAULT),
     POPUP("Pop-up", "Rings and drops down over the screen", NotificationManager.IMPORTANCE_HIGH);
 
     companion object {

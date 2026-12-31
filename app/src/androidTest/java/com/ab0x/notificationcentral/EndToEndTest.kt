@@ -97,14 +97,15 @@ class EndToEndTest {
 
         // Give one contact a sound and a vibration through the screens
         val defaultSound = ringing("omar")
-        tap("Lina Sample"); shot("3-contact")
-        tap("Sound"); Thread.sleep(1500); shot("4-sounds")
+        until("the phone's own sounds are ready", 90_000) { Sounds.list(c, RingtoneManager.TYPE_NOTIFICATION).size > 5 }
+        tap("Lina Sample"); assertNotNull(d.wait(Until.findObject(By.text("Vibration")), 10_000)); shot("3-contact")
+        tap("Sound"); assertNotNull(d.wait(Until.findObject(By.text("Use this sound")), 10_000)); Thread.sleep(1500); shot("4-sounds")
         val tones = Sounds.list(c, RingtoneManager.TYPE_NOTIFICATION)
         println("NCTEST tones: ${tones.size}")
         val tone = tones[2]
         tap(tone.title); tap("Use this sound")
         until("the sound is saved") { Repo.rules.value["$demo|chat|lina"]?.wanted?.sound == tone.uri }
-        tap("Vibration"); shot("5-vibration"); tap("Heartbeat"); tap("Use this vibration")
+        tap("Vibration"); assertNotNull(d.wait(Until.findObject(By.text("Heartbeat")), 10_000)); shot("5-vibration"); tap("Heartbeat"); tap("Use this vibration")
         until("the vibration is saved") { Repo.rules.value["$demo|chat|lina"]?.wanted?.pattern?.size == 8 }
         shot("6-contact-done")
 
